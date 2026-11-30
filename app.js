@@ -1,21 +1,132 @@
-const messages=document.querySelector("#messages"),form=document.querySelector("#chatForm"),input=document.querySelector("#messageInput"),resetButton=document.querySelector("#resetButton"),suggestions=document.querySelector("#suggestions"),STORAGE_KEY="fridge-chef-chat-v1";
-const welcome="안녕하세요! 자취생 냉장고 요리사 냉털이예요. 🥄\n\n냉장고에 있는 재료를 적어주시면 만들기 쉬운 한 끼를 추천해 드려요. 재료 보관법도 편하게 물어보세요!";
-const recipes=[
-{name:"김치 달걀 볶음밥",keys:["김치","계란","달걀","밥"],time:"10분",extra:"간장 1/2큰술, 참기름",steps:["김치를 잘게 썰어 2분 볶아요.","밥을 넣고 간장과 함께 골고루 볶아요.","달걀을 넣어 섞고 참기름으로 마무리해요."]},
-{name:"참치 마요 덮밥",keys:["참치","참치캔","밥","마요네즈","김"],time:"5분",extra:"간장, 설탕 한 꼬집",steps:["기름을 뺀 참치에 마요네즈를 섞어요.","밥 위에 참치와 김가루를 올려요.","간장 1큰술에 설탕 한 꼬집을 섞어 둘러요."]},
-{name:"양파 달걀 덮밥",keys:["양파","계란","달걀","밥"],time:"10분",extra:"간장 1큰술, 설탕 1/2큰술",steps:["양파를 얇게 썰어 물 4큰술과 양념에 끓여요.","양파가 투명해지면 달걀을 풀어 부어요.","반숙 상태로 밥 위에 올려요."]},
-{name:"대파 달걀국",keys:["대파","계란","달걀"],time:"8분",extra:"국간장 또는 소금",steps:["물 500ml를 끓이고 송송 썬 대파를 넣어요.","국간장으로 간한 뒤 달걀물을 천천히 부어요.","30초 뒤 크게 한 번 저어 마무리해요."]},
-{name:"두부 간장조림",keys:["두부","대파","양파"],time:"12분",extra:"간장 2큰술, 고춧가루 1큰술",steps:["두부를 도톰하게 썰어 앞뒤로 구워요.","양념과 물 5큰술을 섞어 부어요.","약불에서 5분 졸이고 대파를 올려요."]},
-{name:"소시지 채소 볶음",keys:["소시지","햄","양파","파프리카","당근"],time:"10분",extra:"케첩 2큰술, 설탕 한 꼬집",steps:["소시지와 남은 채소를 한입 크기로 썰어요.","기름을 두른 팬에 모두 볶아요.","케첩을 넣고 1분 더 볶아요."]},
-{name:"전자레인지 감자 치즈",keys:["감자","치즈"],time:"8분",extra:"소금, 후추",steps:["감자를 얇게 썰어 물에 한번 헹궈요.","덮개를 씌워 전자레인지에 5분 돌려요.","치즈를 올려 1분 더 돌리고 간해요."]},
-{name:"초간단 비빔국수",keys:["소면","국수","고추장","김치"],time:"12분",extra:"고추장 1, 식초 1, 설탕 1",steps:["면을 삶아 찬물에 충분히 헹궈요.","양념을 같은 비율로 섞어요.","면과 양념을 비비고 김치를 올려요."]}];
-const storageGuide={"대파":"씻지 않은 대파는 신문지나 키친타월로 감싸 냉장 보관하세요. 오래 둘 거라면 송송 썰어 물기를 완전히 제거한 뒤 밀폐 용기에 담아 냉동하세요.","양파":"통양파는 껍질째 망에 넣어 서늘하고 통풍되는 곳에 보관하세요. 자른 양파는 단면을 랩으로 밀착해 냉장하고 2~3일 안에 사용하세요.","감자":"빛을 피해 종이봉투나 신문지에 싸서 서늘한 곳에 두세요. 초록색으로 변하거나 싹 주변이 넓게 변색된 감자는 먹지 않는 편이 안전해요.","계란":"씻지 말고 뾰족한 쪽이 아래로 향하게 냉장하세요. 냉장고 문보다 온도 변화가 적은 안쪽 선반이 좋아요.","달걀":"씻지 말고 뾰족한 쪽이 아래로 향하게 냉장하세요. 냉장고 문보다 온도 변화가 적은 안쪽 선반이 좋아요.","두부":"개봉한 두부는 깨끗한 물에 잠기도록 밀폐 용기에 담아 냉장하세요. 물은 매일 갈고 2~3일 안에 먹는 게 좋아요.","버섯":"씻지 않은 채 키친타월로 감싸 종이봉투나 밀폐 용기에 넣어 냉장하세요. 조리 직전에 씻어주세요.","김치":"국물에 잠기게 눌러 담고 공기 접촉을 줄여 냉장하세요. 작은 통에 나눠 담으면 맛이 더 오래 유지돼요.","마늘":"깐 마늘은 물기를 완전히 제거해 밀폐 용기에 냉장하고, 오래 둘 거라면 다져서 얇게 펼쳐 냉동하세요.","바나나":"꼭지를 랩으로 감싸 실온에 두세요. 충분히 익으면 껍질을 벗겨 잘라 냉동해 활용할 수 있어요."};
-let history=(()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||[]}catch{return[]}})();
-const now=()=>new Intl.DateTimeFormat("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(history.slice(-30)))}
-function addMessage(text,role,time=now(),persist=true){const row=document.createElement("div");row.className=`message-row ${role}`;if(role==="bot"){const icon=document.createElement("div");icon.className="mini-chef";icon.textContent="🥄";row.appendChild(icon)}const wrap=document.createElement("div"),bubble=document.createElement("p"),stamp=document.createElement("span");wrap.className="message-wrap";bubble.className="bubble";bubble.textContent=text;stamp.className="timestamp";stamp.textContent=time;wrap.append(bubble,stamp);row.appendChild(wrap);messages.appendChild(row);messages.scrollTop=messages.scrollHeight;if(persist){history.push({text,role,time});save()}}
-function typing(){const row=document.createElement("div");row.className="message-row bot";row.id="typing";row.innerHTML='<div class="mini-chef">🥄</div><div class="bubble typing"><span></span><span></span><span></span></div>';messages.appendChild(row);messages.scrollTop=messages.scrollHeight}
-function recipeReply(text){const best=recipes.map(recipe=>({recipe,score:recipe.keys.filter(key=>text.includes(key)).length})).sort((a,b)=>b.score-a.score)[0];if(!best||best.score===0)return null;const r=best.recipe;return `냉장고 재료로 ‘${r.name}’ 어때요? 🍳\n\n⏱️ 예상 시간: ${r.time}\n🧂 있으면 좋은 기본 양념: ${r.extra}\n\n만드는 법\n1. ${r.steps[0]}\n2. ${r.steps[1]}\n3. ${r.steps[2]}\n\n없는 양념은 빼도 괜찮아요. 자취 요리는 있는 대로 맛있게가 정답이에요!`}
-function makeReply(raw){const text=raw.toLowerCase().replace(/\s/g,"");if(/보관|유통|냉동|냉장|오래/.test(text)){const item=Object.keys(storageGuide).find(key=>text.includes(key));return item?`${item} 보관법을 알려드릴게요. 🧊\n\n${storageGuide[item]}`:"어떤 식재료의 보관법이 궁금한가요? ‘양파 보관법’처럼 재료 이름을 같이 적어주세요."}if(/안녕|반가|하이/.test(text))return"반가워요! 냉장고에 지금 뭐가 있나요? 계란, 양파처럼 재료 이름만 툭툭 적어주셔도 돼요. 🥕";if(/10분|간단|빠른|귀찮|초간단/.test(text)&&!/[가-힣]+,/.test(raw))return"가장 만만한 10분 메뉴 세 가지예요!\n\n1. 간장 달걀밥 — 밥 + 달걀 + 간장\n2. 참치 마요 덮밥 — 참치캔 + 마요네즈 + 김\n3. 김치 달걀 볶음밥 — 김치 + 밥 + 달걀\n\n집에 있는 재료를 말해주시면 가장 잘 맞는 메뉴의 자세한 레시피를 알려드릴게요.";const recipe=recipeReply(text);if(recipe)return recipe;if(/없어|텅|아무것도/.test(text))return"냉장고가 비었다면 달걀 · 두부 · 대파 · 김치 · 참치캔만 장바구니에 담아보세요. 볶음밥, 달걀국, 두부조림, 덮밥까지 만들 수 있어요.";if(/고마|감사/.test(text))return"맛있는 한 끼에 도움이 됐다면 기뻐요! 남은 재료도 잘 보관해서 다음 끼니에 또 활용해 봐요. 🥄";return"재료를 조금 더 구체적으로 알려주세요. 😊\n\n예: ‘계란, 김치, 대파가 있어’\n또는 ‘감자를 오래 보관하는 법 알려줘’처럼 물어보면 바로 도와드릴게요."}
-function send(value){const text=value.trim();if(!text)return;addMessage(text,"user");input.value="";resize();typing();setTimeout(()=>{document.querySelector("#typing")?.remove();addMessage(makeReply(text),"bot")},600+Math.random()*450)}function resize(){input.style.height="auto";input.style.height=`${Math.min(input.scrollHeight,110)}px`}
-form.addEventListener("submit",e=>{e.preventDefault();send(input.value)});input.addEventListener("input",resize);input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send(input.value)}});suggestions.addEventListener("click",e=>{const b=e.target.closest("button[data-message]");if(b)send(b.dataset.message)});resetButton.addEventListener("click",()=>{history=[];localStorage.removeItem(STORAGE_KEY);messages.replaceChildren();addMessage(welcome,"bot");input.focus()});if(history.length)history.forEach(x=>addMessage(x.text,x.role,x.time,false));else addMessage(welcome,"bot");input.focus();
+const messages = document.querySelector("#messages");
+const form = document.querySelector("#chatForm");
+const input = document.querySelector("#messageInput");
+const resetButton = document.querySelector("#resetButton");
+const suggestions = document.querySelector("#suggestions");
+const STORAGE_KEY = "fridge-chef-chat-v1";
+const SETTINGS_KEY = "fridge-chef-settings-v1";
+const settingsForm = document.querySelector("#settingsForm");
+const settingsStatus = document.querySelector("#settingsStatus");
+const settingsSummary = document.querySelector("#settingsSummary");
+const welcome = "안녕하세요! 자취생 냉장고 요리사 냉털이예요. 🥄\n\n냉장고에 있는 재료를 적어주시면 만들기 쉬운 한 끼를 추천해 드려요. 재료 보관법도 편하게 물어보세요!";
+
+let history = (() => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+})();
+let settings = (() => {
+  try { return FridgeLogic.normalizeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY))); }
+  catch { return FridgeLogic.normalizeSettings(); }
+})();
+
+function renderSettings() {
+  settingsForm.elements.mild.checked = settings.mild;
+  settingsForm.elements.quick.checked = settings.quick;
+  for (const checkbox of settingsForm.querySelectorAll('[name="allergen"]')) {
+    checkbox.checked = settings.allergens.includes(checkbox.value);
+  }
+  settingsForm.elements.disliked.value = settings.disliked.join(", ");
+  const count = settings.allergens.length + settings.disliked.length + Number(settings.mild) + Number(settings.quick);
+  settingsSummary.textContent = count ? `${count}개 적용 중` : "선호도·알레르기";
+}
+
+settingsForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const {names, unknown} = FridgeLogic.parseDisliked(settingsForm.elements.disliked.value);
+  if (unknown.length) {
+    settingsStatus.textContent = `등록되지 않은 재료: ${unknown.join(", ")}. 재료 이름을 확인해 주세요.`;
+    return;
+  }
+  settings = FridgeLogic.normalizeSettings({
+    mild: settingsForm.elements.mild.checked,
+    quick: settingsForm.elements.quick.checked,
+    allergens: [...settingsForm.querySelectorAll('[name="allergen"]:checked')].map(item => item.value),
+    disliked: names
+  });
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  renderSettings();
+  settingsStatus.textContent = "설정을 저장했어요. 다음 추천부터 반영돼요.";
+});
+
+document.querySelector("#clearSettings").addEventListener("click", () => {
+  settings = FridgeLogic.normalizeSettings();
+  localStorage.removeItem(SETTINGS_KEY);
+  renderSettings();
+  settingsStatus.textContent = "추천 설정을 지웠어요.";
+});
+renderSettings();
+
+const now = () => new Intl.DateTimeFormat("ko-KR", {hour:"2-digit", minute:"2-digit", hour12:false}).format(new Date());
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-30))); }
+
+function addMessage(text, role, time = now(), persist = true) {
+  const row = document.createElement("div");
+  row.className = `message-row ${role}`;
+  if (role === "bot") {
+    const icon = document.createElement("div");
+    icon.className = "mini-chef";
+    icon.textContent = "🥄";
+    row.appendChild(icon);
+  }
+  const wrap = document.createElement("div");
+  const bubble = document.createElement("p");
+  const stamp = document.createElement("span");
+  wrap.className = "message-wrap";
+  bubble.className = "bubble";
+  bubble.textContent = text;
+  stamp.className = "timestamp";
+  stamp.textContent = time;
+  wrap.append(bubble, stamp);
+  row.appendChild(wrap);
+  messages.appendChild(row);
+  messages.scrollTop = messages.scrollHeight;
+  if (persist) { history.push({text, role, time}); save(); }
+}
+
+function typing() {
+  const row = document.createElement("div");
+  row.className = "message-row bot";
+  row.id = "typing";
+  row.innerHTML = '<div class="mini-chef">🥄</div><div class="bubble typing"><span></span><span></span><span></span></div>';
+  messages.appendChild(row);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function resize() {
+  input.style.height = "auto";
+  input.style.height = `${Math.min(input.scrollHeight, 110)}px`;
+}
+
+function send(value) {
+  const text = value.trim();
+  if (!text) return;
+  addMessage(text, "user");
+  input.value = "";
+  resize();
+  typing();
+  const reply = FridgeLogic.makeReply(text, settings);
+  setTimeout(() => {
+    document.querySelector("#typing")?.remove();
+    addMessage(reply, "bot");
+  }, 600 + Math.random() * 450);
+}
+
+form.addEventListener("submit", event => { event.preventDefault(); send(input.value); });
+input.addEventListener("input", resize);
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(input.value); }
+});
+suggestions.addEventListener("click", event => {
+  const button = event.target.closest("button[data-message]");
+  if (button) send(button.dataset.message);
+});
+resetButton.addEventListener("click", () => {
+  history = [];
+  localStorage.removeItem(STORAGE_KEY);
+  messages.replaceChildren();
+  addMessage(welcome, "bot");
+  input.focus();
+});
+if (history.length) history.forEach(item => addMessage(item.text, item.role, item.time, false));
+else addMessage(welcome, "bot");
+input.focus();
