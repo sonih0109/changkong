@@ -9,6 +9,7 @@
 .settings-panel label{cursor:pointer}
 .settings-panel input[type="checkbox"]{accent-color:var(--orange);vertical-align:middle}
 .setting-options{display:flex;flex-wrap:wrap;gap:8px 14px}
+.setting-hint{margin:5px 0 0;color:var(--sub)}
 .disliked-label{display:block;margin:3px 0 5px;font-weight:700}
 .disliked-label small{color:var(--sub);font-weight:400}
 #dislikedInput{width:100%;padding:8px 10px;border:1px solid #dfd7ca;border-radius:8px;background:white;font:inherit}

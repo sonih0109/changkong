@@ -74,6 +74,56 @@ const conditionCases = [
     settings: {allergens: ["계란"]},
     includes: ["설정에 맞는 레시피를 찾지 못했어요", "알레르기 제외(계란)"],
     excludes: ["양배추 달걀전"]
+  },
+  {
+    input: "감자, 치즈 있어",
+    settings: {tools: ["프라이팬"]},
+    includes: ["감자채 볶음", "사용 가능한 도구(프라이팬)", "필요한 도구 · 프라이팬"],
+    excludes: ["전자레인지 감자 치즈"]
+  },
+  {
+    input: "감자, 치즈 있어",
+    settings: {tools: ["전자레인지"]},
+    includes: ["전자레인지 감자 치즈", "필요한 도구 · 전자레인지"]
+  },
+  {
+    input: "브로콜리, 마늘 있어",
+    settings: {tools: ["프라이팬"]},
+    includes: ["설정에 맞는 레시피를 찾지 못했어요"],
+    excludes: ["브로콜리 마늘볶음"]
+  },
+  {
+    input: "브로콜리, 마늘 있어",
+    settings: {tools: ["냄비", "프라이팬"]},
+    includes: ["브로콜리 마늘볶음", "필요한 도구 · 냄비, 프라이팬"]
+  },
+  {
+    input: "고구마 있어",
+    settings: {tools: ["에어프라이어"]},
+    includes: ["에어프라이어 고구마구이", "필요한 도구 · 에어프라이어"]
+  },
+  {
+    input: "사과, 바나나 있어",
+    settings: {tools: ["믹서기"], quick: true},
+    includes: ["사과 바나나 스무디", "10분 이내 / 사용 가능한 도구(믹서기)"]
+  },
+  {
+    input: "오이, 토마토 있어",
+    settings: {tools: ["냄비"]},
+    includes: ["오이 토마토 무침"],
+    excludes: ["필요한 도구"]
+  },
+  {
+    input: "감자, 치즈 있어",
+    settings: {tools: ["전자레인지"], allergens: ["우유"]},
+    includes: ["설정에 맞는 레시피를 찾지 못했어요", "알레르기 제외(우유)"],
+    excludes: ["전자레인지 감자 치즈", "감자채 볶음"]
+  },
+  {
+    input: "감자, 치즈 있어",
+    settings: {tools: []},
+    includes: ["전자레인지 감자 치즈"],
+    excludes: ["사용 가능한 도구"]
   }
 ];
 for (const {input, settings, includes, excludes = []} of conditionCases) {

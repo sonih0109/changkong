@@ -25,9 +25,12 @@ function renderSettings() {
   for (const checkbox of settingsForm.querySelectorAll('[name="allergen"]')) {
     checkbox.checked = settings.allergens.includes(checkbox.value);
   }
+  for (const checkbox of settingsForm.querySelectorAll('[name="tool"]')) {
+    checkbox.checked = settings.tools.includes(checkbox.value);
+  }
   settingsForm.elements.disliked.value = settings.disliked.join(", ");
-  const count = settings.allergens.length + settings.disliked.length + Number(settings.mild) + Number(settings.quick);
-  settingsSummary.textContent = count ? `${count}개 적용 중` : "선호도·알레르기";
+  const count = settings.allergens.length + settings.disliked.length + settings.tools.length + Number(settings.mild) + Number(settings.quick);
+  settingsSummary.textContent = count ? `${count}개 적용 중` : "선호도·알레르기·도구";
 }
 
 settingsForm.addEventListener("submit", event => {
@@ -41,6 +44,7 @@ settingsForm.addEventListener("submit", event => {
     mild: settingsForm.elements.mild.checked,
     quick: settingsForm.elements.quick.checked,
     allergens: [...settingsForm.querySelectorAll('[name="allergen"]:checked')].map(item => item.value),
+    tools: [...settingsForm.querySelectorAll('[name="tool"]:checked')].map(item => item.value),
     disliked: names
   });
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));

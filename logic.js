@@ -5,47 +5,60 @@ const ingredients = {
   파프리카: ["파프리카"], 당근: ["당근"], 감자: ["감자"], 치즈: ["치즈"],
   소면: ["소면", "국수"], 고추장: ["고추장"], 버섯: ["버섯"],
   토마토: ["토마토", "방울토마토"], 오이: ["오이"],
-  양배추: ["양배추"], 애호박: ["애호박"], 브로콜리: ["브로콜리"], 마늘: ["마늘"]
+  양배추: ["양배추"], 애호박: ["애호박"], 브로콜리: ["브로콜리"], 마늘: ["마늘"],
+  고구마: ["고구마"], 바나나: ["바나나"], 사과: ["사과"]
 };
 
+const supportedTools = ["프라이팬", "냄비", "전자레인지", "에어프라이어", "믹서기"];
+
 const recipes = [
-  {name:"김치 달걀 볶음밥", required:[["김치"],["계란"],["밥"]], optional:["대파"], time:10, spicy:true, allergens:["계란","대두","밀","생선"], extra:"간장 1/2큰술, 참기름", steps:["김치를 잘게 썰어 2분 볶아요.","밥을 넣고 간장과 함께 골고루 볶아요.","달걀을 넣어 섞고 참기름으로 마무리해요."]},
-  {name:"참치 마요 덮밥", required:[["참치"],["마요네즈"],["밥"]], optional:["김"], time:5, spicy:false, allergens:["생선","계란","대두","밀"], extra:"간장, 설탕 한 꼬집", steps:["기름을 뺀 참치에 마요네즈를 섞어요.","밥 위에 참치와 김가루를 올려요.","간장 1큰술에 설탕 한 꼬집을 섞어 둘러요."]},
-  {name:"양파 달걀 덮밥", required:[["양파"],["계란"],["밥"]], optional:[], time:10, spicy:false, allergens:["계란","대두","밀"], extra:"간장 1큰술, 설탕 1/2큰술", steps:["양파를 얇게 썰어 물 4큰술과 양념에 끓여요.","양파가 투명해지면 달걀을 풀어 부어요.","반숙 상태로 밥 위에 올려요."]},
-  {name:"대파 달걀국", required:[["대파"],["계란"]], optional:[], time:8, spicy:false, allergens:["계란","대두","밀"], extra:"국간장 또는 소금", steps:["물 500ml를 끓이고 송송 썬 대파를 넣어요.","국간장으로 간한 뒤 달걀물을 천천히 부어요.","30초 뒤 크게 한 번 저어 마무리해요."]},
-  {name:"두부 간장조림", required:[["두부"]], optional:["대파","양파"], time:12, spicy:true, allergens:["대두","밀"], extra:"간장 2큰술, 고춧가루 1큰술", steps:["두부를 도톰하게 썰어 앞뒤로 구워요.","양념과 물 5큰술을 섞어 부어요.","약불에서 5분 졸이고 대파가 있으면 올려요."]},
-  {name:"소시지 채소 볶음", required:[["소시지"],["양파","파프리카","당근"]], optional:[], time:10, spicy:false, allergens:["대두","밀","우유"], extra:"케첩 2큰술, 설탕 한 꼬집", steps:["소시지와 남은 채소를 한입 크기로 썰어요.","기름을 두른 팬에 모두 볶아요.","케첩을 넣고 1분 더 볶아요."]},
-  {name:"전자레인지 감자 치즈", required:[["감자"],["치즈"]], optional:[], time:8, spicy:false, allergens:["우유"], extra:"소금, 후추", steps:["감자를 얇게 썰어 물에 한번 헹궈요.","덮개를 씌워 전자레인지에 5분 돌려요.","치즈를 올려 1분 더 돌리고 간해요."]},
-  {name:"초간단 비빔국수", required:[["소면"],["고추장"]], optional:["김치"], time:12, spicy:true, allergens:["밀","대두","생선"], extra:"식초 1큰술, 설탕 1큰술", steps:["면을 삶아 찬물에 충분히 헹궈요.","고추장, 식초, 설탕을 섞어요.","면과 양념을 비비고 김치가 있으면 올려요."]},
-  {name:"김치 달걀전", required:[["김치"],["계란"]], optional:["대파"], time:10, spicy:true, allergens:["계란","생선"], extra:"식용유", steps:["김치를 잘게 썰고 달걀과 섞어요.","대파가 있으면 썰어 넣어요.","기름을 두른 팬에서 앞뒤로 노릇하게 익혀요."]},
-  {name:"양파 볶음", required:[["양파"]], optional:["대파"], time:8, spicy:false, allergens:["대두","밀"], extra:"간장 1큰술, 식용유", steps:["양파를 얇게 썰어요.","기름을 두른 팬에서 투명해질 때까지 볶아요.","간장을 넣고 1분 더 볶아요."]},
-  {name:"버섯 간장볶음", required:[["버섯"]], optional:["양파","대파"], time:10, spicy:false, allergens:["대두","밀"], extra:"간장 1큰술, 식용유", steps:["버섯을 먹기 좋게 찢거나 썰어요.","기름을 두른 팬에서 버섯과 채소를 볶아요.","간장을 넣고 물기가 줄어들 때까지 볶아요."]},
-  {name:"감자채 볶음", required:[["감자"]], optional:["양파","당근"], time:12, spicy:false, allergens:[], extra:"소금, 식용유", steps:["감자를 가늘게 채 썰어 물에 한번 헹궈요.","기름을 두른 팬에서 감자와 남은 채소를 볶아요.","감자가 익으면 소금으로 간해요."]},
-  {name:"두부 달걀찜", required:[["두부"],["계란"]], optional:["대파"], time:10, spicy:false, allergens:["대두","계란"], extra:"소금, 물 2큰술", steps:["두부를 으깨 달걀과 물, 소금을 섞어요.","전자레인지용 그릇에 담아 덮개를 얹어요.","2분씩 나눠 돌리며 완전히 익었는지 확인해요."]},
+  {name:"김치 달걀 볶음밥", required:[["김치"],["계란"],["밥"]], optional:["대파"], tools:["프라이팬"], time:10, spicy:true, allergens:["계란","대두","밀","생선"], extra:"간장 1/2큰술, 참기름", steps:["김치를 잘게 썰어 2분 볶아요.","밥을 넣고 간장과 함께 골고루 볶아요.","달걀을 넣어 섞고 참기름으로 마무리해요."]},
+  {name:"참치 마요 덮밥", required:[["참치"],["마요네즈"],["밥"]], optional:["김"], tools:[], time:5, spicy:false, allergens:["생선","계란","대두","밀"], extra:"간장, 설탕 한 꼬집", steps:["기름을 뺀 참치에 마요네즈를 섞어요.","밥 위에 참치와 김가루를 올려요.","간장 1큰술에 설탕 한 꼬집을 섞어 둘러요."]},
+  {name:"양파 달걀 덮밥", required:[["양파"],["계란"],["밥"]], optional:[], tools:["냄비"], time:10, spicy:false, allergens:["계란","대두","밀"], extra:"간장 1큰술, 설탕 1/2큰술", steps:["양파를 얇게 썰어 물 4큰술과 양념에 끓여요.","양파가 투명해지면 달걀을 풀어 부어요.","반숙 상태로 밥 위에 올려요."]},
+  {name:"대파 달걀국", required:[["대파"],["계란"]], optional:[], tools:["냄비"], time:8, spicy:false, allergens:["계란","대두","밀"], extra:"국간장 또는 소금", steps:["물 500ml를 끓이고 송송 썬 대파를 넣어요.","국간장으로 간한 뒤 달걀물을 천천히 부어요.","30초 뒤 크게 한 번 저어 마무리해요."]},
+  {name:"두부 간장조림", required:[["두부"]], optional:["대파","양파"], tools:["프라이팬"], time:12, spicy:true, allergens:["대두","밀"], extra:"간장 2큰술, 고춧가루 1큰술", steps:["두부를 도톰하게 썰어 앞뒤로 구워요.","양념과 물 5큰술을 섞어 부어요.","약불에서 5분 졸이고 대파가 있으면 올려요."]},
+  {name:"소시지 채소 볶음", required:[["소시지"],["양파","파프리카","당근"]], optional:[], tools:["프라이팬"], time:10, spicy:false, allergens:["대두","밀","우유"], extra:"케첩 2큰술, 설탕 한 꼬집", steps:["소시지와 남은 채소를 한입 크기로 썰어요.","기름을 두른 팬에 모두 볶아요.","케첩을 넣고 1분 더 볶아요."]},
+  {name:"전자레인지 감자 치즈", required:[["감자"],["치즈"]], optional:[], tools:["전자레인지"], time:8, spicy:false, allergens:["우유"], extra:"소금, 후추", steps:["감자를 얇게 썰어 물에 한번 헹궈요.","덮개를 씌워 전자레인지에 5분 돌려요.","치즈를 올려 1분 더 돌리고 간해요."]},
+  {name:"초간단 비빔국수", required:[["소면"],["고추장"]], optional:["김치"], tools:["냄비"], time:12, spicy:true, allergens:["밀","대두","생선"], extra:"식초 1큰술, 설탕 1큰술", steps:["면을 삶아 찬물에 충분히 헹궈요.","고추장, 식초, 설탕을 섞어요.","면과 양념을 비비고 김치가 있으면 올려요."]},
+  {name:"김치 달걀전", required:[["김치"],["계란"]], optional:["대파"], tools:["프라이팬"], time:10, spicy:true, allergens:["계란","생선"], extra:"식용유", steps:["김치를 잘게 썰고 달걀과 섞어요.","대파가 있으면 썰어 넣어요.","기름을 두른 팬에서 앞뒤로 노릇하게 익혀요."]},
+  {name:"양파 볶음", required:[["양파"]], optional:["대파"], tools:["프라이팬"], time:8, spicy:false, allergens:["대두","밀"], extra:"간장 1큰술, 식용유", steps:["양파를 얇게 썰어요.","기름을 두른 팬에서 투명해질 때까지 볶아요.","간장을 넣고 1분 더 볶아요."]},
+  {name:"버섯 간장볶음", required:[["버섯"]], optional:["양파","대파"], tools:["프라이팬"], time:10, spicy:false, allergens:["대두","밀"], extra:"간장 1큰술, 식용유", steps:["버섯을 먹기 좋게 찢거나 썰어요.","기름을 두른 팬에서 버섯과 채소를 볶아요.","간장을 넣고 물기가 줄어들 때까지 볶아요."]},
+  {name:"감자채 볶음", required:[["감자"]], optional:["양파","당근"], tools:["프라이팬"], time:12, spicy:false, allergens:[], extra:"소금, 식용유", steps:["감자를 가늘게 채 썰어 물에 한번 헹궈요.","기름을 두른 팬에서 감자와 남은 채소를 볶아요.","감자가 익으면 소금으로 간해요."]},
+  {name:"두부 달걀찜", required:[["두부"],["계란"]], optional:["대파"], tools:["전자레인지"], time:10, spicy:false, allergens:["대두","계란"], extra:"소금, 물 2큰술", steps:["두부를 으깨 달걀과 물, 소금을 섞어요.","전자레인지용 그릇에 담아 덮개를 얹어요.","2분씩 나눠 돌리며 완전히 익었는지 확인해요."]},
   {
-    name: "양배추 달걀전", required: [["양배추"], ["계란"]], optional: [],
+    name: "양배추 달걀전", required: [["양배추"], ["계란"]], optional: [], tools: ["프라이팬"],
     time: 12, spicy: false, allergens: ["계란"], extra: "소금, 식용유",
     steps: ["양배추 한 줌을 가늘게 채 썰어요.", "달걀 두 개를 풀어 양배추와 소금 한 꼬집을 섞어요.", "기름을 두른 팬에 얇게 펴고 양면을 완전히 익혀요."]
   },
   {
-    name: "애호박 양파볶음", required: [["애호박"], ["양파"]], optional: [],
+    name: "애호박 양파볶음", required: [["애호박"], ["양파"]], optional: [], tools: ["프라이팬"],
     time: 9, spicy: false, allergens: [], extra: "소금, 식용유",
     steps: ["애호박 반 개를 얇은 반달 모양으로 썰고 양파 반 개는 채 썰어요.", "기름을 두른 팬에 양파를 1분 볶고 애호박을 넣어요.", "애호박이 부드러워질 때까지 볶고 소금으로 간해요."]
   },
   {
-    name: "브로콜리 마늘볶음", required: [["브로콜리"], ["마늘"]], optional: [],
+    name: "브로콜리 마늘볶음", required: [["브로콜리"], ["마늘"]], optional: [], tools: ["냄비", "프라이팬"],
     time: 10, spicy: false, allergens: [], extra: "소금, 후추, 식용유",
     steps: ["브로콜리를 한입 크기로 나눠 끓는 물에 1분 데친 뒤 물기를 빼요.", "팬에 기름을 두르고 얇게 썬 마늘을 약불에서 볶아요.", "마늘 향이 올라오면 브로콜리를 넣고 2분 볶아 소금과 후추로 간해요."]
   },
   {
-    name: "오이 토마토 무침", required: [["오이"], ["토마토"]], optional: [],
+    name: "오이 토마토 무침", required: [["오이"], ["토마토"]], optional: [], tools: [],
     time: 7, spicy: false, allergens: [], extra: "식초 1큰술, 설탕·소금 한 꼬집씩",
     steps: ["깨끗이 씻은 오이와 토마토를 한입 크기로 썰어요.", "식초에 설탕과 소금을 넣어 섞어요.", "먹기 직전에 채소에 양념을 넣고 가볍게 버무려요."]
   },
   {
-    name: "파프리카 감자볶음", required: [["파프리카"], ["감자"]], optional: [],
+    name: "파프리카 감자볶음", required: [["파프리카"], ["감자"]], optional: [], tools: ["프라이팬"],
     time: 14, spicy: false, allergens: [], extra: "소금, 식용유",
     steps: ["감자는 가늘게 채 썰어 헹군 뒤 물기를 빼고 파프리카는 씨를 빼고 채 썰어요.", "기름을 두른 팬에 감자를 먼저 볶아요.", "감자가 거의 익으면 파프리카를 넣어 2분 더 볶고 소금으로 간해요."]
+  },
+  {
+    name: "에어프라이어 고구마구이", required: [["고구마"]], optional: [],
+    tools: ["에어프라이어"], time: 20, spicy: false, allergens: [], extra: "식용유 조금",
+    steps: ["고구마를 씻어 물기를 닦고 한입 크기로 썰어요.", "식용유를 얇게 묻혀 바스켓에 한 겹으로 펼쳐요.", "180°C에서 15분 정도 굽고 중간에 한 번 뒤집어요. 포크가 쉽게 들어갈 때까지 익혀요."]
+  },
+  {
+    name: "사과 바나나 스무디", required: [["사과"], ["바나나"]], optional: [],
+    tools: ["믹서기"], time: 5, spicy: false, allergens: [], extra: "찬물 100ml",
+    steps: ["사과의 씨와 심을 제거하고 바나나의 껍질을 벗겨요.", "과일을 한입 크기로 썰고 찬물과 함께 믹서기에 넣어요.", "덩어리가 없어질 때까지 갈고 너무 걸쭉하면 물을 조금 더 넣어요."]
   }
 ];
 
@@ -96,9 +109,11 @@ const supportedAllergens = ["계란", "대두", "우유", "밀", "생선"];
 
 function normalizeSettings(value = {}) {
   const source = value && typeof value === "object" ? value : {};
+  const tools = Array.isArray(source.tools) ? source.tools : [];
   return {
     allergens: [...new Set((Array.isArray(source.allergens) ? source.allergens : []).filter(item => supportedAllergens.includes(item)))],
     disliked: [...new Set((Array.isArray(source.disliked) ? source.disliked : []).filter(item => Object.hasOwn(ingredients, item)))],
+    tools: supportedTools.filter(tool => tools.includes(tool)),
     mild: source.mild === true,
     quick: source.quick === true
   };
@@ -118,18 +133,20 @@ function parseDisliked(raw) {
 
 function recipeReply(found, absent, settings = {}) {
   if (!found.size) return null;
-  const {allergens, disliked, mild, quick} = normalizeSettings(settings);
+  const {allergens, disliked, tools, mild, quick} = normalizeSettings(settings);
   const activeConditions = [
     mild && "맵지 않게",
     quick && "10분 이내",
     allergens.length > 0 && `알레르기 제외(${allergens.join(", ")})`,
-    disliked.length > 0 && `안 먹는 재료 제외(${disliked.join(", ")})`
+    disliked.length > 0 && `안 먹는 재료 제외(${disliked.join(", ")})`,
+    tools.length > 0 && `사용 가능한 도구(${tools.join(", ")})`
   ].filter(Boolean);
   const conditions = activeConditions.length ? `\n\n적용한 조건 · ${activeConditions.join(" / ")}` : "";
   const ranked = recipes.map(recipe => {
     if (recipe.allergens.some(item => allergens.includes(item)) ||
         [...recipe.required.flat(), ...recipe.optional].some(item => disliked.includes(item)) ||
-        (mild && recipe.spicy) || (quick && recipe.time > 10)) return null;
+        (mild && recipe.spicy) || (quick && recipe.time > 10) ||
+        (tools.length > 0 && !recipe.tools.every(tool => tools.includes(tool)))) return null;
     if (recipe.required.some(group => group.every(item => absent.has(item)))) return null;
     const matched = recipe.required.filter(group => group.some(item => found.has(item))).length;
     const optional = recipe.optional.filter(item => found.has(item)).length;
@@ -140,7 +157,7 @@ function recipeReply(found, absent, settings = {}) {
   if (complete) {
     const r = complete.recipe;
     const caution = allergens.length ? "\n\n⚠️ 알레르기 정보는 레시피 기준이에요. 사용 전 모든 제품의 원재료·알레르기 표시를 확인하세요." : "";
-    return `있는 재료로 ‘${r.name}’ 어때요? 🍳${conditions}\n\n🥕 필요한 재료: ${r.required.map(group => group.join(' 또는 ')).join(', ')}\n⏱️ 예상 시간: ${r.time}분\n🧂 기본 양념: ${r.extra}\n\n만드는 법\n${r.steps.map((step, i) => `${i + 1}. ${step}`).join('\n')}${caution}`;
+    return `있는 재료로 ‘${r.name}’ 어때요? 🍳${conditions}\n\n🥕 필요한 재료: ${r.required.map(group => group.join(' 또는 ')).join(', ')}${requiredToolLine(r)}\n⏱️ 예상 시간: ${r.time}분\n🧂 기본 양념: ${r.extra}\n\n만드는 법\n${r.steps.map((step, i) => `${i + 1}. ${step}`).join('\n')}${caution}`;
   }
   const closest = ranked.sort((a, b) => a.missing - b.missing || b.matched - a.matched)[0];
   if (!closest) return activeConditions.length
@@ -148,7 +165,11 @@ function recipeReply(found, absent, settings = {}) {
     : "말씀하신 재료로 만들 수 있는 레시피는 아직 없어요. 다른 재료가 있다면 알려주세요.";
   const missing = closest.recipe.required.filter(group => !group.some(item => found.has(item)))
     .map(group => group.join(' 또는 '));
-  return `지금 알려주신 재료만으로 완성할 수 있는 레시피는 아직 없어요. ‘${closest.recipe.name}’에 필요한 재료는 아래와 같아요.\n추가 재료 · ${missing.join(', ')}${conditions}`;
+  return `지금 알려주신 재료만으로 완성할 수 있는 레시피는 아직 없어요. ‘${closest.recipe.name}’에 필요한 재료는 아래와 같아요.\n추가 재료 · ${missing.join(', ')}${requiredToolLine(closest.recipe)}${conditions}`;
+}
+
+function requiredToolLine(recipe) {
+  return recipe.tools.length ? `\n필요한 도구 · ${recipe.tools.join(", ")}` : "";
 }
 
 function makeReply(raw, settings = {}) {
@@ -171,5 +192,5 @@ function makeReply(raw, settings = {}) {
   return "재료를 조금 더 구체적으로 알려주세요. 😊\n\n예: ‘계란, 김치, 대파가 있어’\n또는 ‘감자를 오래 보관하는 법 알려줘’처럼 물어보면 바로 도와드릴게요.";
 }
 
-const FridgeLogic = {recipes, storageGuide, supportedAllergens, normalizeSettings, parseDisliked, extractIngredients, makeReply};
+const FridgeLogic = {recipes, storageGuide, supportedAllergens, supportedTools, normalizeSettings, parseDisliked, extractIngredients, makeReply};
 if (typeof module !== "undefined" && module.exports) module.exports = FridgeLogic;
