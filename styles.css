@@ -17,3 +17,46 @@
 .setting-actions{display:flex;justify-content:flex-end;gap:7px}
 .setting-actions button{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:white;cursor:pointer;font:inherit}
 .setting-actions button[type="submit"]{border-color:var(--orange);background:var(--orange);color:white}
+
+.recipe-choices {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+}
+
+.recipe-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #dfd7ca;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recipe-choices button:hover {
+  border-color: var(--orange-dark);
+  background: #fff4e8;
+}
+
+.recipe-choices button:focus-visible {
+  outline: 2px solid var(--orange-dark);
+  outline-offset: 2px;
+}
+
+.recipe-time {
+  flex: 0 0 auto;
+  color: var(--sub);
+  font-size: 11px;
+  font-weight: 400;
+}

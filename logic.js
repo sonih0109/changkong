@@ -131,9 +131,13 @@ function parseDisliked(raw) {
   return {names: [...new Set(names)], unknown};
 }
 
-function recipeReply(found, absent, settings = {}) {
-  if (!found.size) return null;
-  const {allergens, disliked, tools, mild, quick} = normalizeSettings(settings);
+function settingsForQuestion(raw, settings) {
+  const quickRequest = /(?:^|[^\d])10분(?:이내|이하|안에|요리)/.test(raw.replace(/\s/g, ""));
+  const normalized = normalizeSettings(settings);
+  return {...normalized, quick: normalized.quick || quickRequest};
+}
+
+function conditionsLine({allergens, disliked, tools, mild, quick}) {
   const activeConditions = [
     mild && "맵지 않게",
     quick && "10분 이내",
@@ -141,56 +145,83 @@ function recipeReply(found, absent, settings = {}) {
     disliked.length > 0 && `안 먹는 재료 제외(${disliked.join(", ")})`,
     tools.length > 0 && `사용 가능한 도구(${tools.join(", ")})`
   ].filter(Boolean);
-  const conditions = activeConditions.length ? `\n\n적용한 조건 · ${activeConditions.join(" / ")}` : "";
-  const ranked = recipes.map(recipe => {
-    if (recipe.allergens.some(item => allergens.includes(item)) ||
-        [...recipe.required.flat(), ...recipe.optional].some(item => disliked.includes(item)) ||
-        (mild && recipe.spicy) || (quick && recipe.time > 10) ||
-        (tools.length > 0 && !recipe.tools.every(tool => tools.includes(tool)))) return null;
-    if (recipe.required.some(group => group.every(item => absent.has(item)))) return null;
-    const matched = recipe.required.filter(group => group.some(item => found.has(item))).length;
-    const optional = recipe.optional.filter(item => found.has(item)).length;
-    return {recipe, matched, optional, missing:recipe.required.length - matched};
-  }).filter(result => result && result.matched > 0);
+  return activeConditions.length ? `\n\n적용한 조건 · ${activeConditions.join(" / ")}` : "";
+}
+
+function matchRecipe(recipe, found, absent, {allergens, disliked, tools, mild, quick}) {
+  if (recipe.allergens.some(item => allergens.includes(item)) ||
+      [...recipe.required.flat(), ...recipe.optional].some(item => disliked.includes(item)) ||
+      (mild && recipe.spicy) || (quick && recipe.time > 10) ||
+      (tools.length > 0 && !recipe.tools.every(tool => tools.includes(tool))) ||
+      recipe.required.some(group => group.every(item => absent.has(item)))) return null;
+
+  const matched = recipe.required.filter(group => group.some(item => found.has(item))).length;
+  const optional = recipe.optional.filter(item => found.has(item)).length;
+  return {recipe, matched, optional, missing: recipe.required.length - matched};
+}
+
+function recipeReply(raw, found, absent, settings) {
+  const appliedSettings = settingsForQuestion(raw, settings);
+  const conditions = conditionsLine(appliedSettings);
+  const ranked = recipes.map(recipe => matchRecipe(recipe, found, absent, appliedSettings))
+    .filter(result => result && result.matched > 0);
   const complete = ranked.filter(result => result.missing === 0)
-    .sort((a, b) => (b.matched * 10 + b.optional) - (a.matched * 10 + a.optional))[0];
-  if (complete) {
-    const r = complete.recipe;
-    const caution = allergens.length ? "\n\n⚠️ 알레르기 정보는 레시피 기준이에요. 사용 전 모든 제품의 원재료·알레르기 표시를 확인하세요." : "";
-    return `있는 재료로 ‘${r.name}’ 어때요? 🍳${conditions}\n\n🥕 필요한 재료: ${r.required.map(group => group.join(' 또는 ')).join(', ')}${requiredToolLine(r)}\n⏱️ 예상 시간: ${r.time}분\n🧂 기본 양념: ${r.extra}\n\n만드는 법\n${r.steps.map((step, i) => `${i + 1}. ${step}`).join('\n')}${caution}`;
+    .sort((a, b) => b.matched - a.matched || b.optional - a.optional)
+    .slice(0, 3);
+  if (complete.length) {
+    return {
+      text: `있는 재료로 만들 수 있는 요리예요. 메뉴를 누르면 조리법을 볼 수 있어요. 🍳${conditions}`,
+      recipeQuery: raw,
+      choices: complete.map(({recipe}) => ({name: recipe.name, time: recipe.time}))
+    };
   }
   const closest = ranked.sort((a, b) => a.missing - b.missing || b.matched - a.matched)[0];
-  if (!closest) return activeConditions.length
+  if (!closest) return {text: conditions
     ? `알려주신 재료와 설정에 맞는 레시피를 찾지 못했어요. 다른 재료를 알려주거나 설정을 확인해 주세요.${conditions}`
-    : "말씀하신 재료로 만들 수 있는 레시피는 아직 없어요. 다른 재료가 있다면 알려주세요.";
+    : "말씀하신 재료로 만들 수 있는 레시피는 아직 없어요. 다른 재료가 있다면 알려주세요."};
   const missing = closest.recipe.required.filter(group => !group.some(item => found.has(item)))
     .map(group => group.join(' 또는 '));
-  return `지금 알려주신 재료만으로 완성할 수 있는 레시피는 아직 없어요. ‘${closest.recipe.name}’에 필요한 재료는 아래와 같아요.\n추가 재료 · ${missing.join(', ')}${requiredToolLine(closest.recipe)}${conditions}`;
+  return {text: `지금 알려주신 재료만으로 완성할 수 있는 레시피는 아직 없어요. ‘${closest.recipe.name}’에 필요한 재료는 아래와 같아요.\n추가 재료 · ${missing.join(', ')}${requiredToolLine(closest.recipe)}${conditions}`};
+}
+
+function makeRecipeDetail(name, raw, settings) {
+  const recipe = recipes.find(item => item.name === name);
+  const {found, absent} = extractIngredients(raw);
+  const appliedSettings = settingsForQuestion(raw, settings);
+  const match = recipe && matchRecipe(recipe, found, absent, appliedSettings);
+  if (match?.missing !== 0) {
+    return "현재 재료나 추천 설정으로는 이 요리를 안내하기 어려워요. 재료를 다시 입력해 주세요.";
+  }
+
+  const caution = appliedSettings.allergens.length ? "\n\n⚠️ 알레르기 정보는 레시피 기준이에요. 사용 전 모든 제품의 원재료·알레르기 표시를 확인하세요." : "";
+  return `있는 재료로 ‘${recipe.name}’ 어때요? 🍳${conditionsLine(appliedSettings)}\n\n🥕 필요한 재료: ${recipe.required.map(group => group.join(' 또는 ')).join(', ')}${requiredToolLine(recipe)}\n⏱️ 예상 시간: ${recipe.time}분\n🧂 기본 양념: ${recipe.extra}\n\n만드는 법\n${recipe.steps.map((step, i) => `${i + 1}. ${step}`).join('\n')}${caution}`;
 }
 
 function requiredToolLine(recipe) {
   return recipe.tools.length ? `\n필요한 도구 · ${recipe.tools.join(", ")}` : "";
 }
 
-function makeReply(raw, settings = {}) {
+function makeChatReply(raw, settings) {
   const text = raw.toLowerCase().replace(/\s/g, "");
-  if (/알레르기|알러지|못먹|싫어|안먹/.test(text)) return "음식 선호도와 알레르기는 아래 ‘추천 설정’에서 선택해 주세요. 설정을 저장하면 다음 추천부터 반영돼요.";
+  if (/알레르기|알러지|못먹|싫어|안먹/.test(text)) return {text: "음식 선호도와 알레르기는 아래 ‘추천 설정’에서 선택해 주세요. 설정을 저장하면 다음 추천부터 반영돼요."};
   if (/보관|유통|냉동|냉장(?!고)|오래/.test(text)) {
     const item = Object.keys(storageGuide).find(name => ingredients[name]?.some(alias => text.includes(alias)) || text.includes(name));
-    return item ? `${item} 보관법을 알려드릴게요. 🧊\n\n${storageGuide[item]}` : "어떤 식재료의 보관법이 궁금한가요? ‘양파 보관법’처럼 재료 이름을 같이 적어주세요.";
+    return {text: item ? `${item} 보관법을 알려드릴게요. 🧊\n\n${storageGuide[item]}` : "어떤 식재료의 보관법이 궁금한가요? ‘양파 보관법’처럼 재료 이름을 같이 적어주세요."};
   }
   const {found, absent} = extractIngredients(raw);
-  if (found.size) {
-    const quickRequest = /(?:^|[^\d])10분(?:이내|이하|안에|요리)/.test(text);
-    return recipeReply(found, absent, quickRequest ? {...settings, quick: true} : settings);
-  }
-  if (absent.size) return `말씀하신 ${[...absent].join(', ')}은(는) 제외할게요. 가지고 있는 다른 재료를 알려주세요.`;
-  if (/안녕|반가|하이/.test(text)) return "반가워요! 냉장고에 지금 뭐가 있나요? 계란, 양파처럼 재료 이름만 적어주셔도 돼요. 🥕";
-  if (/10분|간단|빠른|귀찮|초간단/.test(text)) return "빠른 요리를 찾으시나요? ‘오이, 토마토로 10분 안에 만들 요리’처럼 재료와 시간을 함께 알려주세요. 시간을 계속 적용하려면 ‘추천 설정’에서 10분 이내를 선택하세요.";
-  if (/없어|텅|아무것도/.test(text)) return "냉장고가 비었다면 달걀 · 두부 · 대파 · 김치 · 참치캔을 장바구니에 담아보세요. 볶음밥, 달걀국, 두부조림, 덮밥까지 만들 수 있어요.";
-  if (/고마|감사/.test(text)) return "맛있는 한 끼에 도움이 됐다면 기뻐요! 남은 재료도 잘 보관해서 다음 끼니에 또 활용해 봐요. 🥄";
-  return "재료를 조금 더 구체적으로 알려주세요. 😊\n\n예: ‘계란, 김치, 대파가 있어’\n또는 ‘감자를 오래 보관하는 법 알려줘’처럼 물어보면 바로 도와드릴게요.";
+  if (found.size) return recipeReply(raw, found, absent, settings);
+  if (absent.size) return {text: `말씀하신 ${[...absent].join(', ')}은(는) 제외할게요. 가지고 있는 다른 재료를 알려주세요.`};
+  if (/안녕|반가|하이/.test(text)) return {text: "반가워요! 냉장고에 지금 뭐가 있나요? 계란, 양파처럼 재료 이름만 적어주셔도 돼요. 🥕"};
+  if (/10분|간단|빠른|귀찮|초간단/.test(text)) return {text: "빠른 요리를 찾으시나요? ‘오이, 토마토로 10분 안에 만들 요리’처럼 재료와 시간을 함께 알려주세요. 시간을 계속 적용하려면 ‘추천 설정’에서 10분 이내를 선택하세요."};
+  if (/없어|텅|아무것도/.test(text)) return {text: "냉장고가 비었다면 달걀 · 두부 · 대파 · 김치 · 참치캔을 장바구니에 담아보세요. 볶음밥, 달걀국, 두부조림, 덮밥까지 만들 수 있어요."};
+  if (/고마|감사/.test(text)) return {text: "맛있는 한 끼에 도움이 됐다면 기뻐요! 남은 재료도 잘 보관해서 다음 끼니에 또 활용해 봐요. 🥄"};
+  return {text: "재료를 조금 더 구체적으로 알려주세요. 😊\n\n예: ‘계란, 김치, 대파가 있어’\n또는 ‘감자를 오래 보관하는 법 알려줘’처럼 물어보면 바로 도와드릴게요."};
 }
 
-const FridgeLogic = {recipes, storageGuide, supportedAllergens, supportedTools, normalizeSettings, parseDisliked, extractIngredients, makeReply};
+function makeReply(raw, settings) {
+  const {text, choices} = makeChatReply(raw, settings);
+  return choices ? makeRecipeDetail(choices[0].name, raw, settings) : text;
+}
+
+const FridgeLogic = {recipes, storageGuide, supportedAllergens, supportedTools, normalizeSettings, parseDisliked, extractIngredients, makeReply, makeChatReply, makeRecipeDetail};
 if (typeof module !== "undefined" && module.exports) module.exports = FridgeLogic;

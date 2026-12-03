@@ -63,7 +63,7 @@ renderSettings();
 const now = () => new Intl.DateTimeFormat("ko-KR", {hour:"2-digit", minute:"2-digit", hour12:false}).format(new Date());
 function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-30))); }
 
-function addMessage(text, role, time = now(), persist = true) {
+function addMessage({text, role, time = now(), choices, recipeQuery}, persist = true) {
   const row = document.createElement("div");
   row.className = `message-row ${role}`;
   if (role === "bot") {
@@ -73,27 +73,53 @@ function addMessage(text, role, time = now(), persist = true) {
     row.appendChild(icon);
   }
   const wrap = document.createElement("div");
-  const bubble = document.createElement("p");
+  const bubble = document.createElement("div");
   const stamp = document.createElement("span");
   wrap.className = "message-wrap";
   bubble.className = "bubble";
   bubble.textContent = text;
+  if (choices?.length) {
+    const list = document.createElement("ul");
+    list.className = "recipe-choices";
+    for (const {name, time: minutes} of choices) {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      const title = document.createElement("span");
+      const duration = document.createElement("span");
+      button.type = "button";
+      title.textContent = name;
+      duration.className = "recipe-time";
+      duration.textContent = `${minutes}분`;
+      button.append(title, duration);
+      button.addEventListener("click", () => {
+        addMessage({text: `${name} 레시피 보기`, role: "user"});
+        const detail = FridgeLogic.makeRecipeDetail(name, recipeQuery, settings);
+        addMessage({text: detail, role: "bot"});
+      });
+      item.appendChild(button);
+      list.appendChild(item);
+    }
+    bubble.appendChild(list);
+  }
   stamp.className = "timestamp";
   stamp.textContent = time;
   wrap.append(bubble, stamp);
   row.appendChild(wrap);
   messages.appendChild(row);
   messages.scrollTop = messages.scrollHeight;
-  if (persist) { history.push({text, role, time}); save(); }
+  if (persist) {
+    history.push({text, role, time, ...(choices?.length ? {choices, recipeQuery} : {})});
+    save();
+  }
 }
 
 function typing() {
   const row = document.createElement("div");
   row.className = "message-row bot";
-  row.id = "typing";
   row.innerHTML = '<div class="mini-chef">🥄</div><div class="bubble typing"><span></span><span></span><span></span></div>';
   messages.appendChild(row);
   messages.scrollTop = messages.scrollHeight;
+  return row;
 }
 
 function resize() {
@@ -104,15 +130,16 @@ function resize() {
 function send(value) {
   const text = value.trim();
   if (!text) return;
-  addMessage(text, "user");
+  addMessage({text, role: "user"});
   input.value = "";
   resize();
-  typing();
-  const reply = FridgeLogic.makeReply(text, settings);
+  const indicator = typing();
+  const reply = FridgeLogic.makeChatReply(text, settings);
   setTimeout(() => {
-    document.querySelector("#typing")?.remove();
-    addMessage(reply, "bot");
-  }, 600 + Math.random() * 450);
+    if (!indicator.isConnected) return;
+    indicator.remove();
+    addMessage({...reply, role: "bot"});
+  }, 600);
 }
 
 form.addEventListener("submit", event => { event.preventDefault(); send(input.value); });
@@ -128,9 +155,9 @@ resetButton.addEventListener("click", () => {
   history = [];
   localStorage.removeItem(STORAGE_KEY);
   messages.replaceChildren();
-  addMessage(welcome, "bot");
+  addMessage({text: welcome, role: "bot"});
   input.focus();
 });
-if (history.length) history.forEach(item => addMessage(item.text, item.role, item.time, false));
-else addMessage(welcome, "bot");
+if (history.length) history.forEach(item => addMessage(item, false));
+else addMessage({text: welcome, role: "bot"});
 input.focus();

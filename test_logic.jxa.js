@@ -132,4 +132,81 @@ for (const {input, settings, includes, excludes = []} of conditionCases) {
     throw new Error(`${input}: got ${actual}`);
   }
 }
-`${cases.length + settingCases.length + conditionCases.length + 1}개 입력 예시 통과`;
+const menuInput = "김치, 계란, 밥, 양파 있어";
+const recommendationCases = [
+  {
+    input: menuInput,
+    settings: {tools: ["프라이팬", "냄비"]},
+    names: ["김치 달걀 볶음밥", "양파 달걀 덮밥", "김치 달걀전"],
+    text: "사용 가능한 도구(프라이팬, 냄비)"
+  },
+  {
+    input: menuInput,
+    settings: {tools: ["프라이팬"]},
+    names: ["김치 달걀 볶음밥", "김치 달걀전", "양파 볶음"],
+    text: "사용 가능한 도구(프라이팬)"
+  },
+  {
+    input: menuInput,
+    settings: {allergens: ["계란"]},
+    names: ["양파 볶음"],
+    text: "알레르기 제외(계란)"
+  },
+  {
+    input: menuInput,
+    settings: {mild: true, disliked: ["양파"]},
+    names: [],
+    text: "추가 재료 · 대파"
+  },
+  {
+    input: "계란은 없고 김치, 밥, 양파 있어",
+    names: ["양파 볶음"],
+    text: "메뉴를 누르면"
+  },
+  {
+    input: "감자, 치즈, 오이, 토마토로 10분 안에 만들 요리",
+    names: ["전자레인지 감자 치즈", "오이 토마토 무침"],
+    text: "적용한 조건 · 10분 이내"
+  },
+  {input: "참치캔 있어", names: [], text: "추가 재료 · 마요네즈, 밥"},
+  {input: "감자 보관법", names: [], text: "감자 보관법"}
+];
+for (const {input, settings, names, text} of recommendationCases) {
+  const reply = logic.makeChatReply(input, settings);
+  const actualNames = (reply.choices || []).map(choice => choice.name);
+  if (JSON.stringify(actualNames) !== JSON.stringify(names) || !reply.text.includes(text)) {
+    throw new Error(`${input}: got ${JSON.stringify(reply)}`);
+  }
+  if (names.length && (reply.recipeQuery !== input || reply.choices.some(choice => !Number.isInteger(choice.time)))) {
+    throw new Error(`${input}: missing query or cooking time`);
+  }
+}
+
+const detailCases = [
+  {
+    name: "양파 달걀 덮밥",
+    input: menuInput,
+    settings: {tools: ["프라이팬", "냄비"]},
+    includes: ["양파 달걀 덮밥", "필요한 도구 · 냄비", "만드는 법", "양파를 얇게 썰어"]
+  },
+  {
+    name: "오이 토마토 무침",
+    input: "오이, 토마토로 10분 안에 만들 요리",
+    settings: {allergens: ["계란"]},
+    includes: ["적용한 조건 · 10분 이내 / 알레르기 제외(계란)", "예상 시간: 7분", "알레르기 표시"]
+  },
+  {
+    name: "양파 달걀 덮밥",
+    input: menuInput,
+    settings: {allergens: ["계란"]},
+    includes: ["재료를 다시 입력해 주세요"],
+    excludes: ["만드는 법"]
+  }
+];
+for (const {name, input, settings, includes, excludes = []} of detailCases) {
+  const detail = logic.makeRecipeDetail(name, input, settings);
+  if (!includes.every(expected => detail.includes(expected)) || excludes.some(unexpected => detail.includes(unexpected))) {
+    throw new Error(`${name}: got ${detail}`);
+  }
+}
+`${cases.length + settingCases.length + conditionCases.length + recommendationCases.length + detailCases.length + 1}개 입력 및 선택 예시 통과`;
